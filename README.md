@@ -24,7 +24,7 @@ A production-ready Helm chart for deploying [SGLang](https://github.com/sgl-proj
 
 ```bash
 # Install from OCI registry (GitHub Container Registry)
-helm install my-sglang oci://ghcr.io/sgl-project/sglang --version 0.1.0
+helm install my-sglang oci://ghcr.io/eladmotola/sglang --version 0.1.0
 
 # Or install from local chart
 helm install my-sglang ./sglang-helm-chart
@@ -48,14 +48,6 @@ helm install my-sglang ./sglang-helm-chart \
   --set model.tensorParallelSize=8 \
   --set model.path=meta-llama/Llama-3.1-70B-Instruct \
   --set hfSecret.existingSecret=my-hf-secret
-```
-
-### With External Secrets
-
-```bash
-helm install my-sglang ./sglang-helm-chart \
-  --set hfSecret.externalSecret.secretStoreRef.name=gcp-secret-store \
-  --set hfSecret.externalSecret.remoteRef.key=sglang-hf-token
 ```
 
 ## Configuration
@@ -125,18 +117,6 @@ resources:
     nvidia.com/gpu: 4
 ```
 
-### Multi-Node Cluster
-
-```yaml
-replicaCount: 2
-hostNetwork: true  # For RDMA/InfiniBand
-model:
-  tensorParallelSize: 8
-resources:
-  limits:
-    nvidia.com/gpu: 8
-```
-
 ## Monitoring
 
 Enable Prometheus monitoring:
@@ -198,22 +178,10 @@ Check PVCs:
 kubectl get pvc -n <namespace>
 ```
 
-### Multi-node connectivity
-
-Verify pod network:
-```bash
-kubectl exec -it <pod-0> -n <namespace> -- ping <pod-1>.<headless-service>
-```
-
 ## Uninstalling
 
 ```bash
 helm uninstall my-sglang
-```
-
-Note: PVCs are not automatically deleted. To remove them:
-```bash
-kubectl delete pvc -l app.kubernetes.io/instance=my-sglang
 ```
 
 ## Contributing

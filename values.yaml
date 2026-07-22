@@ -14,7 +14,7 @@ hostNetwork: false
 
 # Model and distributed configuration
 model:
-  path: meta-llama/Llama-3.1-8B-Instruct
+  path: mistralai/Mistral-7B-Instruct-v0.2
   # Enable metrics endpoint
   enableMetrics: true
   # Trust remote code in model
