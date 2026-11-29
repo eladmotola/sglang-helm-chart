@@ -12,7 +12,7 @@ spec:
     {{- include "sglang.selectorLabels" . | nindent 4 }}
   ports:
     - name: http
-      port: 30000
+      port: {{ .Values.model.port }}
       targetPort: http
       protocol: TCP
     {{- if gt (int .Values.replicaCount) 1 }}

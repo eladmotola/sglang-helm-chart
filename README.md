@@ -61,6 +61,7 @@ The following table lists the key configurable parameters:
 | `image.tag` | Image tag | `latest` |
 | `hostNetwork` | Use host network for RDMA/InfiniBand (requires privileged mode) | `false` |
 | `model.path` | HuggingFace model path | `meta-llama/Llama-3.1-8B-Instruct` |
+| `model.port` | Server port | `30000` |
 | `model.tensorParallelSize` | Tensor parallel size (GPUs per node) | `1` |
 | `model.distInitPort` | Port for distributed initialization | `5000` |
 | `hfSecret.token` | HuggingFace token (not recommended for production) | `""` |
