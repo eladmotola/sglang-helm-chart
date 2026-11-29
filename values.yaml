@@ -15,6 +15,8 @@ hostNetwork: false
 # Model and distributed configuration
 model:
   path: mistralai/Mistral-7B-Instruct-v0.2
+  # Server port
+  port: 30000
   # Enable metrics endpoint
   enableMetrics: true
   # Trust remote code in model
@@ -62,7 +64,7 @@ hfSecret:
 service:
   type: ClusterIP
   port: 80
-  targetPort: 30000
+  targetPort: http
   annotations: {}
   # Metrics service
   metrics:
