@@ -175,6 +175,8 @@ podDisruptionBudget:
 
 # Additional labels and annotations
 podLabels: {}
+# Additional labels for worker pods when replicaCount > 1
+workerPodLabels: {}
 podAnnotations: {}
 
 # Additional volumes and mounts

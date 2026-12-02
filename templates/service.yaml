@@ -37,6 +37,9 @@ spec:
   type: {{ .Values.service.type }}
   selector:
     {{- include "sglang.selectorLabels" . | nindent 4 }}
+    {{- if gt (int .Values.replicaCount) 1 }}
+    app.kubernetes.io/component: leader
+    {{- end }}
     apps.kubernetes.io/pod-index: "0"
   ports:
     - name: http
