@@ -1,0 +1,6 @@
+# Scenario 3: Persistence enabled with custom storageClass and size
+persistence:
+  enabled: true
+  storageClass: fast-rwx
+  accessMode: ReadWriteMany
+  size: 100Gi

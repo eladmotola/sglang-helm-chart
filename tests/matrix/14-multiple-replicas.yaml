@@ -1,0 +1,9 @@
+# Scenario 14: Multiple replicas (multi-node distributed)
+replicaCount: 2
+model:
+  tensorParallelSize: 8
+  distInitPort: 5000
+  ncclLogLevel: INFO
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1

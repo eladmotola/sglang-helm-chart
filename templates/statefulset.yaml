@@ -121,8 +121,8 @@ spec:
                   name: {{ include "sglang.hfSecretName" . }}
                   key: {{ .Values.hfSecret.existingSecretKey }}
             {{- end }}
-            {{- range .Values.extraEnv }}
-            - {{ toYaml . | nindent 12 }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
             {{- end }}
           {{- end }}
           {{- with .Values.startupProbe }}

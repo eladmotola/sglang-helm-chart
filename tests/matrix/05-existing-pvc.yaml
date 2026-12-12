@@ -1,0 +1,4 @@
+# Scenario 5: Existing PVC
+persistence:
+  enabled: true
+  existingClaim: prebuilt-hf-cache

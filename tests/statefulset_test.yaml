@@ -1,0 +1,303 @@
+suite: statefulset tests
+templates:
+  - templates/statefulset.yaml
+tests:
+  - it: should render default StatefulSet configuration
+    asserts:
+      - isKind:
+          of: StatefulSet
+      - equal:
+          path: metadata.name
+          value: RELEASE-NAME-sglang
+      - equal:
+          path: spec.serviceName
+          value: RELEASE-NAME-sglang-headless
+      - equal:
+          path: spec.replicas
+          value: 1
+      - equal:
+          path: spec.template.spec.serviceAccountName
+          value: RELEASE-NAME-sglang
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: sglang
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: lmsysorg/sglang:latest
+      - equal:
+          path: spec.template.spec.containers[0].imagePullPolicy
+          value: Always
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --model-path
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: mistralai/Mistral-7B-Instruct-v0.2
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --enable-metrics
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --trust-remote-code
+      - notContains:
+          path: spec.template.spec.containers[0].args
+          content: --nnodes
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HF_HOME
+            value: /root/.cache/huggingface
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.periodSeconds
+          value: 10
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.failureThreshold
+          value: 90
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.initialDelaySeconds
+          value: 15
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /health_generate
+      - isNull:
+          path: spec.template.spec.initContainers
+      - isNull:
+          path: spec.template.spec.hostNetwork
+      - isNull:
+          path: spec.template.spec.runtimeClassName
+
+  - it: should configure multi-node distributed serving when replicaCount > 1
+    set:
+      replicaCount: 2
+      model.tensorParallelSize: 8
+      model.distInitPort: 5001
+      model.ncclLogLevel: TRACE
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 2
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --nnodes
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: "2"
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --node-rank
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: "$(POD_INDEX)"
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --dist-init-addr
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: RELEASE-NAME-sglang-0.RELEASE-NAME-sglang-headless.NAMESPACE.svc.cluster.local:5001
+      - contains:
+          path: spec.template.spec.containers[0].ports
+          content:
+            name: dist-init
+            containerPort: 5001
+            protocol: TCP
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NCCL_DEBUG
+            value: TRACE
+
+  - it: should omit NCCL_DEBUG when ncclLogLevel is empty
+    set:
+      replicaCount: 2
+      model.ncclLogLevel: ""
+    asserts:
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: NCCL_DEBUG
+            value: INFO
+
+  - it: should render optional model args and extraArgs
+    set:
+      model.trustRemoteCode: true
+      model.pipelineParallelSize: 2
+      model.expertParallelSize: 4
+      extraArgs:
+        - --chunked-prefill-size
+        - "8192"
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --trust-remote-code
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --pipeline-parallel-size
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --expert-parallel-size
+      - contains:
+          path: spec.template.spec.containers[0].args
+          content: --chunked-prefill-size
+
+  - it: should support hostNetwork, runtimeClass, and scheduling configuration
+    set:
+      hostNetwork: true
+      runtimeClass: nvidia
+      nodeSelector:
+        nvidia.com/gpu.product: NVIDIA-H100
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: gpu
+                    operator: In
+                    values: ["true"]
+    asserts:
+      - equal:
+          path: spec.template.spec.hostNetwork
+          value: true
+      - equal:
+          path: spec.template.spec.runtimeClassName
+          value: nvidia
+      - equal:
+          path: spec.template.spec.nodeSelector["nvidia.com/gpu.product"]
+          value: NVIDIA-H100
+      - equal:
+          path: spec.template.spec.tolerations[0].key
+          value: nvidia.com/gpu
+      - isNotNull:
+          path: spec.template.spec.affinity.nodeAffinity
+
+  - it: should render initContainers with tpl
+    set:
+      initContainers:
+        - name: init-test
+          image: busybox:1.36
+          command: ["sh", "-c", "echo {{ .Release.Name }}"]
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].name
+          value: init-test
+      - equal:
+          path: spec.template.spec.initContainers[0].command[2]
+          value: echo RELEASE-NAME
+
+  - it: should render GPU resources and security contexts
+    set:
+      resources:
+        limits:
+          nvidia.com/gpu: 4
+          memory: 64Gi
+        requests:
+          nvidia.com/gpu: 4
+          cpu: 8
+      podSecurityContext:
+        fsGroup: 1000
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.limits["nvidia.com/gpu"]
+          value: 4
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: 8
+      - equal:
+          path: spec.template.spec.securityContext.fsGroup
+          value: 1000
+      - equal:
+          path: spec.template.spec.containers[0].securityContext.runAsNonRoot
+          value: true
+
+  - it: should render extraEnv, extraVolumes, and extraVolumeMounts
+    set:
+      extraEnv:
+        - name: EXAMPLE_VAR
+          value: example
+      extraVolumes:
+        - name: sglang-cache
+          emptyDir: {}
+      extraVolumeMounts:
+        - name: sglang-cache
+          mountPath: /cache
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: EXAMPLE_VAR
+            value: example
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: sglang-cache
+            emptyDir: {}
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: sglang-cache
+            mountPath: /cache
+
+  - it: should support disabling probes and shm
+    set:
+      startupProbe: null
+      livenessProbe: null
+      readinessProbe: null
+      shm.enabled: false
+    asserts:
+      - isNull:
+          path: spec.template.spec.containers[0].startupProbe
+      - isNull:
+          path: spec.template.spec.containers[0].livenessProbe
+      - isNull:
+          path: spec.template.spec.containers[0].readinessProbe
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: shm
+
+  - it: should handle persistence modes (disabled, existingClaim, hostPath)
+    set:
+      persistence.enabled: false
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: hf-cache
+            emptyDir: {}
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: HF_HOME
+            value: /root/.cache/huggingface
+
+  - it: should use existingClaim for hf-cache when configured
+    set:
+      persistence.enabled: true
+      persistence.existingClaim: my-existing-pvc
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: hf-cache
+            persistentVolumeClaim:
+              claimName: my-existing-pvc
+
+  - it: should use hostPath for hf-cache when enabled
+    set:
+      persistence.enabled: true
+      persistence.hostPath.enabled: true
+      persistence.hostPath.path: /data/hf
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: hf-cache
+            hostPath:
+              path: /data/hf
+              type: DirectoryOrCreate

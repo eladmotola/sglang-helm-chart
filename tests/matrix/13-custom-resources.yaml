@@ -1,0 +1,10 @@
+# Scenario 13: Custom resource requests and limits
+resources:
+  limits:
+    nvidia.com/gpu: 1
+    cpu: 8
+    memory: 40Gi
+  requests:
+    nvidia.com/gpu: 1
+    cpu: 4
+    memory: 24Gi
