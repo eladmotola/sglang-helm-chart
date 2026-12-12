@@ -34,6 +34,10 @@ spec:
       {{- if .Values.runtimeClass }}
       runtimeClassName: {{ .Values.runtimeClass }}
       {{- end }}
+      {{- with .Values.initContainers }}
+      initContainers:
+        {{- tpl (toYaml .) $ | nindent 8 }}
+      {{- end }}
       containers:
         - name: sglang
           {{- with .Values.securityContext }}
@@ -105,11 +109,9 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+            {{- if .Values.model.ncclLogLevel }}
             - name: NCCL_DEBUG
-              value: {{ .Values.model.nccl.debug | quote }}
-            {{- range $key, $value := .Values.model.nccl.extraEnv }}
-            - name: {{ $key }}
-              value: {{ $value | quote }}
+              value: {{ .Values.model.ncclLogLevel | quote }}
             {{- end }}
             {{- end }}
             {{- if or .Values.hfSecret.existingSecret .Values.hfSecret.externalSecret.secretStoreRef.name .Values.hfSecret.token }}
@@ -122,6 +124,10 @@ spec:
             {{- range .Values.extraEnv }}
             - {{ toYaml . | nindent 12 }}
             {{- end }}
+          {{- end }}
+          {{- with .Values.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
           {{- end }}
           {{- with .Values.livenessProbe }}
           livenessProbe:

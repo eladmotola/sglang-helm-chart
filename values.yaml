@@ -31,11 +31,8 @@ model:
   expertParallelSize: null
   # Port for distributed initialization
   distInitPort: 5000
-  # NCCL settings
-  nccl:
-    debug: INFO
-    # Additional NCCL environment variables
-    extraEnv: {}
+  # NCCL log level (INFO, WARN, TRACE, etc.)
+  ncclLogLevel: INFO
 
 # Additional server arguments
 extraArgs: []
@@ -123,11 +120,18 @@ resources: {}
   #   memory: 16Gi
 
 # Probes (enabled by default with sensible defaults)
+startupProbe:
+  httpGet:
+    path: /health
+    port: http
+  periodSeconds: 10
+  failureThreshold: 90
+
 livenessProbe:
   httpGet:
     path: /health
     port: http
-  initialDelaySeconds: 120
+  initialDelaySeconds: 15
   periodSeconds: 15
   timeoutSeconds: 10
   failureThreshold: 3
@@ -136,7 +140,7 @@ readinessProbe:
   httpGet:
     path: /health_generate
     port: http
-  initialDelaySeconds: 120
+  initialDelaySeconds: 15
   periodSeconds: 15
   timeoutSeconds: 10
   failureThreshold: 3
@@ -177,9 +181,15 @@ podDisruptionBudget:
 podLabels: {}
 podAnnotations: {}
 
+# Additional initContainers
+initContainers: []
+
 # Additional volumes and mounts
 extraVolumes: []
 extraVolumeMounts: []
 
 # Additional environment variables
 extraEnv: []
+
+# Additional Kubernetes manifests to deploy
+extraObjects: []
