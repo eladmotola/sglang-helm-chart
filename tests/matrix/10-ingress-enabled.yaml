@@ -1,0 +1,15 @@
+# Scenario 10: Ingress enabled with TLS
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+  hosts:
+    - host: sglang.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: sglang-tls
+      hosts:
+        - sglang.example.com

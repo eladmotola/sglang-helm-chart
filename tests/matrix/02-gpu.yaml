@@ -1,0 +1,9 @@
+# Scenario 2: GPU configuration
+model:
+  tensorParallelSize: 2
+runtimeClass: nvidia
+resources:
+  limits:
+    nvidia.com/gpu: 2
+  requests:
+    nvidia.com/gpu: 2

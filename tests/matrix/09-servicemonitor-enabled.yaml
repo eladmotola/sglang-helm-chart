@@ -1,0 +1,13 @@
+# Scenario 9: ServiceMonitor enabled
+model:
+  enableMetrics: true
+service:
+  metrics:
+    enabled: true
+monitoring:
+  serviceMonitor:
+    enabled: true
+    interval: 15s
+    scrapeTimeout: 5s
+    labels:
+      release: prometheus

@@ -1,0 +1,136 @@
+suite: monitoring, pdb, serviceaccount, and extraObjects tests
+templates:
+  - templates/servicemonitor.yaml
+  - templates/poddisruptionbudget.yaml
+  - templates/serviceaccount.yaml
+  - templates/extraobjects.yaml
+tests:
+  - it: should omit ServiceMonitor, PDB, and extraObjects by default, and create ServiceAccount
+    asserts:
+      - template: templates/servicemonitor.yaml
+        hasDocuments:
+          count: 0
+      - template: templates/poddisruptionbudget.yaml
+        hasDocuments:
+          count: 0
+      - template: templates/extraobjects.yaml
+        hasDocuments:
+          count: 0
+      - template: templates/serviceaccount.yaml
+        hasDocuments:
+          count: 1
+      - template: templates/serviceaccount.yaml
+        equal:
+          path: metadata.name
+          value: RELEASE-NAME-sglang
+
+  - it: should create ServiceMonitor when enabled
+    set:
+      monitoring.serviceMonitor.enabled: true
+      monitoring.serviceMonitor.interval: 15s
+      monitoring.serviceMonitor.scrapeTimeout: 5s
+      monitoring.serviceMonitor.labels:
+        release: prometheus
+    asserts:
+      - template: templates/servicemonitor.yaml
+        hasDocuments:
+          count: 1
+      - template: templates/servicemonitor.yaml
+        isKind:
+          of: ServiceMonitor
+      - template: templates/servicemonitor.yaml
+        equal:
+          path: metadata.labels.release
+          value: prometheus
+      - template: templates/servicemonitor.yaml
+        equal:
+          path: spec.endpoints[0].interval
+          value: 15s
+      - template: templates/servicemonitor.yaml
+        equal:
+          path: spec.endpoints[0].scrapeTimeout
+          value: 5s
+
+  - it: should create PodDisruptionBudget when enabled
+    set:
+      podDisruptionBudget.enabled: true
+      podDisruptionBudget.minAvailable: 2
+    asserts:
+      - template: templates/poddisruptionbudget.yaml
+        hasDocuments:
+          count: 1
+      - template: templates/poddisruptionbudget.yaml
+        isKind:
+          of: PodDisruptionBudget
+      - equal:
+          path: spec.minAvailable
+          value: 2
+        template: templates/poddisruptionbudget.yaml
+
+  - it: should omit ServiceAccount when create is false
+    set:
+      serviceAccount.create: false
+    asserts:
+      - template: templates/serviceaccount.yaml
+        hasDocuments:
+          count: 0
+
+  - it: should use custom ServiceAccount name and annotations
+    set:
+      serviceAccount.create: true
+      serviceAccount.name: custom-sa
+      serviceAccount.annotations:
+        eks.amazonaws.com/role-arn: arn:aws:iam::123456789012:role/sglang
+    asserts:
+      - template: templates/serviceaccount.yaml
+        equal:
+          path: metadata.name
+          value: custom-sa
+      - template: templates/serviceaccount.yaml
+        equal:
+          path: metadata.annotations["eks.amazonaws.com/role-arn"]
+          value: arn:aws:iam::123456789012:role/sglang
+
+  - it: should render extraObjects as separate tpl'd manifests
+    set:
+      extraObjects:
+        - apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: "{{ .Release.Name }}-cm"
+          data:
+            key: value
+        - apiVersion: rbac.authorization.k8s.io/v1
+          kind: RoleBinding
+          metadata:
+            name: "{{ .Release.Name }}-rb"
+          roleRef:
+            apiGroup: rbac.authorization.k8s.io
+            kind: Role
+            name: reader
+          subjects:
+            - kind: ServiceAccount
+              name: "{{ include \"sglang.serviceAccountName\" . }}"
+              namespace: "{{ .Release.Namespace }}"
+    asserts:
+      - template: templates/extraobjects.yaml
+        hasDocuments:
+          count: 2
+      - template: templates/extraobjects.yaml
+        documentIndex: 0
+        isKind:
+          of: ConfigMap
+      - template: templates/extraobjects.yaml
+        documentIndex: 0
+        equal:
+          path: metadata.name
+          value: RELEASE-NAME-cm
+      - template: templates/extraobjects.yaml
+        documentIndex: 1
+        isKind:
+          of: RoleBinding
+      - template: templates/extraobjects.yaml
+        documentIndex: 1
+        equal:
+          path: subjects[0].name
+          value: RELEASE-NAME-sglang

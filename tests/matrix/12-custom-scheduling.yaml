@@ -1,0 +1,16 @@
+# Scenario 12: Custom scheduling
+nodeSelector:
+  nvidia.com/gpu.product: NVIDIA-H100-80GB-HBM3
+tolerations:
+  - key: nvidia.com/gpu
+    operator: Exists
+    effect: NoSchedule
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: topology.kubernetes.io/zone
+              operator: In
+              values:
+                - us-east-1a

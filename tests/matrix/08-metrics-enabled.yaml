@@ -1,0 +1,7 @@
+# Scenario 8: Metrics enabled with custom port
+model:
+  enableMetrics: true
+service:
+  metrics:
+    enabled: true
+    port: 9090
